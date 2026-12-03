@@ -860,7 +860,7 @@ ____________________________________
         <div>
           <span class="text-xs font-bold uppercase tracking-wider text-amber-300">CMS-панель керування сайтом</span>
           <h1 class="text-2xl sm:text-3xl font-black mt-1">Адміністративна панель ліцею</h1>
-          <p class="text-xs sm:text-sm text-slate-300 mt-1">Додавайте новини, керуйте 21 документом, редагуйте педпрацівників, розклад та головне фото школи. Усі зміни зберігаються локально в браузері та експортуються у JSON.</p>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">Додавайте новини, керуйте 21 документом, редагуйте педпрацівників, розклад та головне фото школи.</p>
         </div>
         <button id="admin-back-site" type="button" class="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition shrink-0">← Повернутися на сайт</button>
       </div>
@@ -1065,13 +1065,6 @@ ____________________________________
             <button id="backup-drive-btn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Зберегти JSON на Google Диск</button>
             <button id="reset-defaults-btn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">Скинути до початкових</button>
           </div>
-          <div class="pt-4 border-t border-slate-200 space-y-2.5">
-            <h3 class="font-bold text-slate-900 text-sm">Зміна пароля адмінки (SHA-256)</h3>
-            <div class="flex flex-wrap gap-2">
-              <input id="new-admin-pass" type="password" autocomplete="new-password" placeholder="Новий надійний пароль (від 4 символів)" class="flex-1 min-w-[180px] px-3.5 py-2 text-xs rounded-xl border border-slate-300" />
-              <button id="save-admin-pass-btn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Оновити пароль</button>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -1089,10 +1082,6 @@ ____________________________________
             <div>
               <label for="fb-db-url" class="block text-xs font-bold text-slate-700 mb-1">URL бази Firebase Realtime Database *</label>
               <input id="fb-db-url" type="url" placeholder="https://your-project-default-rtdb.europe-west1.firebasedatabase.app" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 font-mono" />
-            </div>
-            <div>
-              <label for="fb-auth-token" class="block text-xs font-bold text-slate-700 mb-1">Токен авторизації / Database Secret (необов'язково, лише для запису)</label>
-              <input id="fb-auth-token" type="password" autocomplete="off" placeholder="Зберігається лише у вашому браузері" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300" />
             </div>
             <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-800 cursor-pointer">
               <input id="fb-auto-sync" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-blue-600" />
@@ -1126,10 +1115,6 @@ ____________________________________
             <div>
               <label for="gd-folder-id" class="block text-xs font-bold text-slate-700 mb-1">ID папки Google Диска</label>
               <input id="gd-folder-id" type="text" value="1mB5AO0VeGTZIeB8Qy1wytC5sYq19bFCj" placeholder="1mB5AO0VeGTZIeB8Qy1wytC5sYq19bFCj" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 font-mono" />
-            </div>
-            <div>
-              <label for="gd-secret-key" class="block text-xs font-bold text-slate-700 mb-1">Секретний ключ (Secret Token для захисту Apps Script)</label>
-              <input id="gd-secret-key" type="password" autocomplete="off" placeholder="Зберігається лише у вашому браузері" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300" />
             </div>
             <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-800 cursor-pointer">
               <input id="gd-auto-enabled" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-blue-600" />
@@ -1463,10 +1448,20 @@ ____________________________________
       let mapInstance = null;
       let chartInstance = null;
 
-      function getFirebaseEndpoint(includeAuth) {
+      let __fbSyncInFlight = false;
+      let __fbPendingSync = false;
+      let __lastCloudUpdatedAt = (state.firebase && state.firebase.updatedAt) || '';
+
+      function getFirebaseBaseUrl() {
         const fb = Object.assign({ dbUrl: '', authToken: '', autoSync: true }, state.firebase || {});
         const base = (fb.dbUrl || PUBLIC_FIREBASE_DB_URL || '').trim().replace(/\/+$/, '');
-        if (!base || !base.startsWith('https://')) return '';
+        return (base && base.startsWith('https://')) ? base : '';
+      }
+
+      function getFirebaseEndpoint(includeAuth) {
+        const base = getFirebaseBaseUrl();
+        if (!base) return '';
+        const fb = Object.assign({ authToken: '' }, state.firebase || {});
         const endpoint = `${base}/stepansky_lyceum.json`;
         if (includeAuth && fb.authToken && fb.authToken.trim()) {
           return `${endpoint}?auth=${encodeURIComponent(fb.authToken.trim())}`;
@@ -1479,12 +1474,12 @@ ____________________________________
           stats: state.stats,
           heroPhoto: state.heroPhoto,
           vacanciesText: state.vacanciesText,
-          docLinks: state.docLinks,
-          news: state.news,
+          docLinks: state.docLinks || {},
+          news: state.news || [],
           videos: state.videos || [],
-          staff: state.staff,
-          bells: state.bells,
-          timetable: state.timetable,
+          staff: state.staff || [],
+          bells: state.bells || [],
+          timetable: state.timetable || {},
           updatedAt: new Date().toISOString()
         };
       }
@@ -1495,18 +1490,27 @@ ____________________________________
           if (!silent) showToast('Вкажіть URL бази Firebase у вкладці «Firebase»');
           return false;
         }
+        if (__fbSyncInFlight) {
+          __fbPendingSync = true;
+          return false;
+        }
+        __fbSyncInFlight = true;
+        __fbPendingSync = false;
+        const payload = buildPublicCloudPayload();
         try {
           const res = await fetch(url, {
             method: 'PUT',
+            cache: 'no-store',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(buildPublicCloudPayload())
+            body: JSON.stringify(payload)
           });
           if (!res.ok) {
-            const errTxt = await res.text().catch(() => '');
             throw new Error(`HTTP ${res.status}${res.status === 401 ? ' (Доступ заборонено — перевірте Rules у Firebase)' : ''}`);
           }
+          __lastCloudUpdatedAt = payload.updatedAt;
           state.firebase = Object.assign({}, state.firebase || {}, {
-            lastSync: new Date().toLocaleString('uk-UA')
+            lastSync: new Date().toLocaleString('uk-UA'),
+            updatedAt: payload.updatedAt
           });
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
           renderFirebaseUI();
@@ -1517,6 +1521,12 @@ ____________________________________
           if (syncEl) syncEl.textContent = 'Помилка запису у Firebase: ' + (err && err.message ? err.message : String(err));
           if (!silent) showToast('Помилка Firebase: ' + (err && err.message ? err.message : 'перевірте Rules'));
           return false;
+        } finally {
+          __fbSyncInFlight = false;
+          if (__fbPendingSync) {
+            __fbPendingSync = false;
+            setTimeout(() => { pushStateToFirebase(true); }, 150);
+          }
         }
       }
 
@@ -1527,21 +1537,30 @@ ____________________________________
           return false;
         }
         try {
-          const res = await fetch(url);
+          const res = await fetch(url, { cache: 'no-store' });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const remote = await res.json();
           if (remote && typeof remote === 'object') {
             if (remote.stats) state.stats = remote.stats;
             if (remote.heroPhoto) state.heroPhoto = remote.heroPhoto;
             if (typeof remote.vacanciesText === 'string') state.vacanciesText = remote.vacanciesText;
-            if (remote.docLinks) state.docLinks = remote.docLinks;
-            if (Array.isArray(remote.news)) state.news = remote.news;
-            if (Array.isArray(remote.videos)) state.videos = remote.videos;
-            if (Array.isArray(remote.staff)) state.staff = remote.staff;
-            if (Array.isArray(remote.bells)) state.bells = remote.bells;
-            if (remote.timetable) state.timetable = remote.timetable;
+            if (remote.updatedAt) {
+              state.docLinks = (remote.docLinks && typeof remote.docLinks === 'object') ? remote.docLinks : {};
+              state.news = Array.isArray(remote.news) ? remote.news : [];
+              state.videos = Array.isArray(remote.videos) ? remote.videos : [];
+              state.staff = Array.isArray(remote.staff) ? remote.staff : [];
+            } else {
+              if (remote.docLinks) state.docLinks = remote.docLinks;
+              if (Array.isArray(remote.news)) state.news = remote.news;
+              if (Array.isArray(remote.videos)) state.videos = remote.videos;
+              if (Array.isArray(remote.staff)) state.staff = remote.staff;
+            }
+            if (Array.isArray(remote.bells) && remote.bells.length) state.bells = remote.bells;
+            if (remote.timetable && typeof remote.timetable === 'object') state.timetable = remote.timetable;
+            if (remote.updatedAt) __lastCloudUpdatedAt = remote.updatedAt;
             state.firebase = Object.assign({}, state.firebase || {}, {
-              lastSync: new Date().toLocaleString('uk-UA')
+              lastSync: new Date().toLocaleString('uk-UA'),
+              updatedAt: remote.updatedAt || __lastCloudUpdatedAt
             });
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             applyHeroAndSettings();
@@ -1564,6 +1583,22 @@ ____________________________________
         }
       }
 
+      async function checkFirebaseForUpdates() {
+        if (document.hidden || __fbSyncInFlight || __fbPendingSync) return;
+        const ae = document.activeElement;
+        if (isAdmin && ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+        const base = getFirebaseBaseUrl();
+        if (!base) return;
+        try {
+          const res = await fetch(`${base}/stepansky_lyceum/updatedAt.json`, { cache: 'no-store' });
+          if (!res.ok) return;
+          const remoteUpdatedAt = await res.json();
+          if (typeof remoteUpdatedAt === 'string' && remoteUpdatedAt && remoteUpdatedAt !== __lastCloudUpdatedAt) {
+            await pullStateFromFirebase(true);
+          }
+        } catch (e) {}
+      }
+
       function renderFirebaseUI() {
         const fb = Object.assign({ dbUrl: '', authToken: '', autoSync: true, lastSync: '' }, state.firebase || {});
         const effectiveUrl = fb.dbUrl || PUBLIC_FIREBASE_DB_URL || '';
@@ -1574,11 +1609,9 @@ ____________________________________
           pill.className = `px-3 py-1 rounded-full text-[11px] font-bold ${connected ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
         }
         const urlEl = document.getElementById('fb-db-url');
-        const tokEl = document.getElementById('fb-auth-token');
         const chkEl = document.getElementById('fb-auto-sync');
         const syncEl = document.getElementById('fb-last-sync');
         if (urlEl) urlEl.value = effectiveUrl;
-        if (tokEl) tokEl.value = fb.authToken || '';
         if (chkEl) chkEl.checked = fb.autoSync !== false;
         if (syncEl) syncEl.textContent = fb.lastSync ? `Остання синхронізація: ${fb.lastSync}` : 'Остання синхронізація: ще не виконувалась.';
       }
@@ -1588,8 +1621,9 @@ ____________________________________
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         const fb = Object.assign({ autoSync: true }, state.firebase || {});
         if (!skipCloud && isAdmin && fb.autoSync !== false && getFirebaseEndpoint(true)) {
+          __fbPendingSync = true;
           clearTimeout(__fbSyncTimer);
-          __fbSyncTimer = setTimeout(() => { pushStateToFirebase(true); }, 350);
+          __fbSyncTimer = setTimeout(() => { pushStateToFirebase(true); }, 200);
         }
       }
 
@@ -1692,11 +1726,9 @@ ____________________________________
         }
         const urlEl = document.getElementById('gd-webhook-url');
         const folEl = document.getElementById('gd-folder-id');
-        const secEl = document.getElementById('gd-secret-key');
         const chkEl = document.getElementById('gd-auto-enabled');
         if (urlEl) urlEl.value = gd.webhookUrl || '';
         if (folEl) folEl.value = gd.folderId || '';
-        if (secEl) secEl.value = gd.secretKey || '';
         if (chkEl) chkEl.checked = gd.autoEnabled !== false;
 
         const logWrap = document.getElementById('gd-upload-log');
@@ -2424,7 +2456,25 @@ ____________________________________
         renderStaffPage();
         renderSchedulePage();
         renderFirebaseUI();
-        if (getFirebaseEndpoint(false)) { pullStateFromFirebase(true); }
+        if (getFirebaseEndpoint(false)) {
+          pullStateFromFirebase(true);
+          setInterval(checkFirebaseForUpdates, 10000);
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+              if (__fbPendingSync) {
+                clearTimeout(__fbSyncTimer);
+                pushStateToFirebase(true);
+              }
+            } else {
+              checkFirebaseForUpdates();
+            }
+          });
+          window.addEventListener('focus', () => { checkFirebaseForUpdates(); });
+          window.addEventListener('online', () => {
+            if (__fbPendingSync) { pushStateToFirebase(true); }
+            else { checkFirebaseForUpdates(); }
+          });
+        }
 
         // Navigation
         document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
@@ -2579,19 +2629,6 @@ ____________________________________
             showToast('Ви увійшли в Адмінку');
           } else {
             document.getElementById('login-error').classList.remove('hidden');
-          }
-        });
-        document.getElementById('save-admin-pass-btn').addEventListener('click', async () => {
-          const inp = document.getElementById('new-admin-pass');
-          const val = inp.value.trim();
-          if (val.length < 4) { showToast('Пароль має містити щонайменше 4 символи'); return; }
-          try {
-            state.adminPassHash = await sha256Hex(val);
-            saveState();
-            inp.value = '';
-            showToast('Пароль адмінки оновлено (збережено SHA-256 хеш)!');
-          } catch (err) {
-            showToast('Помилка хешування пароля в цьому браузері');
           }
         });
         document.getElementById('ribbon-open-admin').addEventListener('click', () => { renderAdminAll(); switchView('admin'); });
@@ -2796,7 +2833,7 @@ ____________________________________
           state.gdrive = {
             webhookUrl: document.getElementById('gd-webhook-url').value.trim(),
             folderId: document.getElementById('gd-folder-id').value.trim(),
-            secretKey: document.getElementById('gd-secret-key').value.trim(),
+            secretKey: (state.gdrive && state.gdrive.secretKey) || '',
             autoEnabled: document.getElementById('gd-auto-enabled').checked
           };
           saveState(); renderGDriveUI();
@@ -2806,7 +2843,7 @@ ____________________________________
           state.gdrive = {
             webhookUrl: document.getElementById('gd-webhook-url').value.trim(),
             folderId: document.getElementById('gd-folder-id').value.trim(),
-            secretKey: document.getElementById('gd-secret-key').value.trim(),
+            secretKey: (state.gdrive && state.gdrive.secretKey) || '',
             autoEnabled: document.getElementById('gd-auto-enabled').checked
           };
           saveState();
@@ -2823,7 +2860,7 @@ ____________________________________
         document.getElementById('fb-save-btn').addEventListener('click', () => {
           state.firebase = Object.assign({}, state.firebase || {}, {
             dbUrl: document.getElementById('fb-db-url').value.trim().replace(/\/+$/, ''),
-            authToken: document.getElementById('fb-auth-token').value.trim(),
+            authToken: (state.firebase && state.firebase.authToken) || '',
             autoSync: document.getElementById('fb-auto-sync').checked
           });
           saveState(true); renderFirebaseUI();
@@ -2832,7 +2869,7 @@ ____________________________________
         document.getElementById('fb-push-btn').addEventListener('click', async () => {
           state.firebase = Object.assign({}, state.firebase || {}, {
             dbUrl: document.getElementById('fb-db-url').value.trim().replace(/\/+$/, ''),
-            authToken: document.getElementById('fb-auth-token').value.trim(),
+            authToken: (state.firebase && state.firebase.authToken) || '',
             autoSync: document.getElementById('fb-auto-sync').checked
           });
           saveState(true);
@@ -2841,7 +2878,7 @@ ____________________________________
         document.getElementById('fb-pull-btn').addEventListener('click', async () => {
           state.firebase = Object.assign({}, state.firebase || {}, {
             dbUrl: document.getElementById('fb-db-url').value.trim().replace(/\/+$/, ''),
-            authToken: document.getElementById('fb-auth-token').value.trim(),
+            authToken: (state.firebase && state.firebase.authToken) || '',
             autoSync: document.getElementById('fb-auto-sync').checked
           });
           saveState(true);
