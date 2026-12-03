@@ -296,7 +296,7 @@
             <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Медіатека ліцею</span>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Відеогалерея</h2>
           </div>
-          <span class="text-xs text-slate-500">YouTube, Google Диск або відеофайли • керування в Адмінці</span>
+          <span class="text-xs text-slate-500">Шкільні події, свята та відеозвіти</span>
         </div>
         <div id="home-videos-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
       </div>
@@ -327,7 +327,7 @@
             <i data-lucide="arrow-up-right" class="w-5 h-5 text-slate-400 group-hover:text-amber-600 transition"></i>
           </div>
           <h3 class="text-lg font-bold text-slate-900">Розклад дзвінків і уроків</h3>
-          <p class="text-sm text-slate-600 mt-1">Зручний перегляд дзвінків і розкладу за класами й днями тижня з можливістю друку та редагування в адмінці.</p>
+          <p class="text-sm text-slate-600 mt-1">Зручний перегляд дзвінків і розкладу за класами й днями тижня з можливістю друку.</p>
         </button>
       </div>
     </section>
@@ -746,7 +746,7 @@ ____________________________________
           <div>
             <span id="staff-header-count" class="text-xs font-bold uppercase tracking-wider text-blue-600">Команда ліцею • 133 працівники (ІСУО)</span>
             <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Педагогічні працівники та адміністрація</h1>
-            <p class="text-sm text-slate-600 mt-1">Верифікований склад керівництва та методичних об'єднань ОЗ ЗСО «Степанський ліцей». Нових працівників можна додавати напряму через Адмінку.</p>
+            <p class="text-sm text-slate-600 mt-1">Верифікований склад керівництва та методичних об'єднань ОЗ ЗСО «Степанський ліцей».</p>
           </div>
           <div class="relative w-full md:w-72">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -778,7 +778,7 @@ ____________________________________
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Освітній процес</span>
             <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Розклад дзвінків та уроків</h1>
-            <p class="text-sm text-slate-600 mt-1">Оберіть клас для перегляду тижневого розкладу. Адміністратор може змінювати уроки та час дзвінків у розділі «Адмінка».</p>
+            <p class="text-sm text-slate-600 mt-1">Оберіть клас для перегляду тижневого розкладу та актуального графіка дзвінків.</p>
           </div>
           <button id="print-schedule-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-blue-700 text-white text-xs font-semibold transition shrink-0">
             <i data-lucide="printer" class="w-4 h-4"></i> Друкувати розклад
@@ -1912,8 +1912,8 @@ ____________________________________
           grid.innerHTML = `
             <div class="col-span-full bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center">
               <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3"><i data-lucide="video" class="w-6 h-6"></i></div>
-              <div class="font-bold text-slate-900 text-sm">Відеогалерея готова до наповнення</div>
-              <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Додайте відео з YouTube, Google Диска або завантажте відеофайл через «Адмінка → Відео» — воно одразу з'явиться на головній сторінці.</p>
+              <div class="font-bold text-slate-900 text-sm">Відеогалерея</div>
+              <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Відеоматеріали шкільних подій з'являться у цьому розділі найближчим часом.</p>
             </div>
           `;
           if (window.lucide) window.lucide.createIcons();
@@ -1992,7 +1992,7 @@ ____________________________________
             }
             const isExternal = url.startsWith('http');
             bar.innerHTML = `
-              <span class="inline-flex items-center gap-1.5 font-bold text-emerald-700">✓ Файл прикріплено адміністратором</span>
+              <span class="inline-flex items-center gap-1.5 font-bold text-emerald-700">✓ Документ завантажено</span>
               ${isExternal
                 ? `<a href="${url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">Відкрити документ ↗</a>`
                 : `<button type="button" data-preview-local-doc="${i}" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">Переглянути файл</button>`}
@@ -2559,8 +2559,8 @@ ____________________________________
             const title = DOC_TITLES[Number(id) - 1] || 'Документ закладу';
             const customUrl = state.docLinks[id];
             const linkHtml = customUrl
-              ? `<p>Підключений файл адміністратором: <a href="${customUrl}" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-bold underline">Відкрити PDF у новій вкладці ↗</a></p>`
-              : `<div class="p-5 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 text-xs text-slate-600 text-center">Щоб прикріпити реальний PDF-файл або скан-копію з Google Диска, увійдіть в <strong>Адмінку → Документи (21)</strong> та вставте посилання для «${title}».</div>`;
+              ? `<p>Прикріплений документ: <a href="${customUrl}" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-bold underline">Відкрити файл у новій вкладці ↗</a></p>`
+              : `<div class="p-5 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 text-xs text-slate-600 text-center">Електронна копія документа «${title}» готується до публікації або доступна для ознайомлення у закладі освіти.</div>`;
             openPreviewModal('Офіційний документ • ст. 30 ЗУ «Про освіту»', title, linkHtml);
           });
         });
