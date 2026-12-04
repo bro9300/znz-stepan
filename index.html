@@ -1516,6 +1516,11 @@ ____________________________________
           staff: state.staff || [],
           bells: state.bells || [],
           timetable: state.timetable || {},
+          gdrive: {
+            webhookUrl: (state.gdrive && state.gdrive.webhookUrl) || '',
+            folderId: (state.gdrive && state.gdrive.folderId) || '1mB5AO0VeGTZIeB8Qy1wytC5sYq19bFCj',
+            autoEnabled: state.gdrive ? state.gdrive.autoEnabled !== false : true
+          },
           updatedAt: new Date().toISOString()
         };
       }
@@ -1593,6 +1598,13 @@ ____________________________________
             }
             if (Array.isArray(remote.bells) && remote.bells.length) state.bells = remote.bells;
             if (remote.timetable && typeof remote.timetable === 'object') state.timetable = remote.timetable;
+            if (remote.gdrive && typeof remote.gdrive === 'object') {
+              state.gdrive = Object.assign({}, state.gdrive || {}, {
+                webhookUrl: remote.gdrive.webhookUrl || (state.gdrive && state.gdrive.webhookUrl) || '',
+                folderId: remote.gdrive.folderId || (state.gdrive && state.gdrive.folderId) || '1mB5AO0VeGTZIeB8Qy1wytC5sYq19bFCj',
+                autoEnabled: remote.gdrive.autoEnabled !== false
+              });
+            }
             if (remote.updatedAt) __lastCloudUpdatedAt = remote.updatedAt;
             state.firebase = Object.assign({}, state.firebase || {}, {
               lastSync: new Date().toLocaleString('uk-UA'),
