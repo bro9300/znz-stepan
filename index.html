@@ -393,7 +393,7 @@
               <span class="text-xs text-slate-500">Якісна скан-копія</span>
             </div>
             <h2 class="text-lg font-extrabold text-slate-900 mb-2">Ліцензії на провадження освітньої діяльності</h2>
-            <p class="text-sm text-slate-600 mb-4">Освітня діяльність у сфері повної загальної середньої освіти (I–III ступенів), ліцензований обсяг — 750 учнів.</p>
+            <p class="text-sm text-slate-600 mb-4">Освітня діяльність у сфері повної загальної середньої освіти (I–III ступенів), ліцензований обсяг — <span data-stat="capacity">750</span> учнів.</p>
             <button type="button" data-open-doc="2" class="w-full p-4 rounded-2xl bg-slate-50 hover:bg-blue-50 border border-dashed border-slate-300 flex items-center justify-between gap-3 transition">
               <span class="text-xs font-semibold text-slate-800 flex items-center gap-2"><i data-lucide="scan-line" class="w-4 h-4 text-blue-600"></i> Переглянути якісну скан-копію ліцензії</span>
               <span class="text-xs font-bold text-blue-700">Відкрити →</span>
@@ -451,10 +451,10 @@
             </div>
           </div>
           <div id="report-sections-view" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-xs font-bold text-blue-700">01 • Освітня мережа</div><p class="text-xs text-slate-600 mt-1">25 класів, 5 філій, навчання державною українською мовою за затвердженими освітніми програмами.</p></div>
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-xs font-bold text-emerald-700">02 • Інклюзія</div><p class="text-xs text-slate-600 mt-1">11 інклюзивних класів (16 учнів), ресурсна кімната, супровід асистентів вчителів.</p></div>
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-xs font-bold text-amber-700">03 • Кадри</div><p class="text-xs text-slate-600 mt-1">133 працівники, планова атестація та підвищення кваліфікації педагогів.</p></div>
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-xs font-bold text-indigo-700">04 • Фінанси та база</div><p class="text-xs text-slate-600 mt-1">111 приміщень, фінансування з бюджету Степанської селищної територіальної громади.</p></div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-xs font-bold text-blue-700">01 • Освітня мережа</div><p class="text-xs text-slate-600 mt-1"><span data-stat-phrase="classes">25 класів</span>, <span data-stat-phrase="branches">5 філій</span>, навчання державною українською мовою за затвердженими освітніми програмами.</p></div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-xs font-bold text-emerald-700">02 • Інклюзія</div><p class="text-xs text-slate-600 mt-1"><span data-stat="inclusiveClasses">11</span> інклюзивних класів (16 учнів), ресурсна кімната, супровід асистентів вчителів.</p></div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-xs font-bold text-amber-700">03 • Кадри</div><p class="text-xs text-slate-600 mt-1"><span data-stat-phrase="staff">133 працівники</span>, планова атестація та підвищення кваліфікації педагогів.</p></div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-xs font-bold text-indigo-700">04 • Фінанси та база</div><p class="text-xs text-slate-600 mt-1"><span data-stat-phrase="rooms">111 приміщень</span>, фінансування з бюджету Степанської селищної територіальної громади.</p></div>
           </div>
           <div id="report-slides-view" class="hidden">
             <div class="rounded-2xl bg-gradient-to-br from-slate-900 to-blue-950 text-white p-6 sm:p-8 min-h-[200px] flex flex-col justify-between">
@@ -498,7 +498,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full">
               <button type="button" data-org="pedcouncil" class="org-node p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-blue-400 transition text-left"><div class="text-[11px] font-bold text-emerald-700">Колегіальний орган</div><div class="font-bold text-sm mt-0.5">Педагогічна рада</div></button>
               <button type="button" data-org="deputies" class="org-node p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-blue-400 transition text-left"><div class="text-[11px] font-bold text-indigo-700">Адміністрація</div><div class="font-bold text-sm mt-0.5">Заступники та кафедри</div></button>
-              <button type="button" data-org="branches" class="org-node p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-blue-400 transition text-left"><div class="text-[11px] font-bold text-blue-700">Опорна мережа</div><div class="font-bold text-sm mt-0.5">5 філій закладу</div></button>
+              <button type="button" data-org="branches" class="org-node p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-blue-400 transition text-left"><div class="text-[11px] font-bold text-blue-700">Опорна мережа</div><div class="font-bold text-sm mt-0.5"><span data-stat-phrase="branches">5 філій</span> закладу</div></button>
               <button type="button" data-org="selfgov" class="org-node p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-blue-400 transition text-left"><div class="text-[11px] font-bold text-purple-700">Самоврядування</div><div class="font-bold text-sm mt-0.5">Учнівське та батьківське</div></button>
             </div>
           </div>
@@ -513,7 +513,7 @@
               <span class="text-xs text-slate-500">Окрема сторінка з розділами, посадами та фото</span>
             </div>
             <h2 class="text-xl font-extrabold text-slate-900">Кадровий склад закладу освіти</h2>
-            <p class="text-sm text-slate-600 mt-1">Загальна кількість персоналу за ІСУО — 133 особи. Повний перелік адміністрації, вчителів за методичними об'єднаннями та працівників винесено на окрему сторінку.</p>
+            <p class="text-sm text-slate-600 mt-1">Загальна кількість персоналу за ІСУО — <span data-stat-phrase="persons">133 особи</span>. Повний перелік адміністрації, вчителів за методичними об'єднаннями та працівників винесено на окрему сторінку.</p>
           </div>
           <button type="button" data-jump-view="staff" class="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition shadow">
             <i data-lucide="users" class="w-4 h-4"></i> Відкрити сторінку «Педпрацівники»
@@ -558,7 +558,7 @@
                 <div class="font-bold text-slate-900 text-sm">Закріплена територія</div>
                 <p><strong>с-ще Степань</strong> — центральна садиба (вул. Дорошенка, 82 та закріплені вулиці).</p>
                 <p><strong>Філія с. Калинівка</strong> — вул. Шкільна, 3 (ЄДЕБО 149531).</p>
-                <p><strong>Філія с. Труди</strong> та інші філії опорного закладу (усього 5 філій).</p>
+                <p><strong>Філія с. Труди</strong> та інші філії опорного закладу (усього <span data-stat-phrase="branches">5 філій</span>).</p>
               </div>
               <div class="flex flex-wrap gap-2">
                 <button type="button" id="map-focus-main" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Опорний ліцей</button>
@@ -651,7 +651,7 @@
           <article id="doc-15" data-cat="education" data-keywords="доступність інклюзія ооп особливі освітні потреби пандус" class="doc-card bg-white rounded-3xl border border-slate-200 shadow-xs p-6">
             <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Пункт 15</span>
             <h2 class="text-lg font-extrabold text-slate-900 mt-2 mb-2">Доступність для осіб з ООП</h2>
-            <p class="text-xs text-slate-600 leading-relaxed">Фактичний стан: працює <strong>11 інклюзивних класів</strong> (16 учнів), ресурсна кімната, заняття з логоритміки, команда асистентів вчителів, практичний психолог, безбар'єрний вхід на 1-му поверсі.</p>
+            <p class="text-xs text-slate-600 leading-relaxed">Фактичний стан: працює <strong><span data-stat="inclusiveClasses">11</span> інклюзивних класів</strong> (16 учнів), ресурсна кімната, заняття з логоритміки, команда асистентів вчителів, практичний психолог, безбар'єрний вхід на 1-му поверсі.</p>
           </article>
 
           <article id="doc-16" data-cat="admission" data-keywords="додаткові освітні послуги гуртки веселка платні" class="doc-card bg-white rounded-3xl border border-slate-200 shadow-xs p-6">
@@ -1424,21 +1424,37 @@ ____________________________________
         { title: 'Розділ IV. Фінансово-господарська діяльність', body: 'Фінансування здійснюється за рахунок бюджету Степанської селищної територіальної громади, освітньої субвенції та інших джерел, не заборонених законодавством.' }
       ];
 
-      const ORG_DETAILS = {
-        founder: { title: 'Засновник — Степанська селищна рада', text: 'Затверджує Статут, фінансує діяльність опорного закладу та 5 філій із бюджету Степанської ТГ, закріплює територію обслуговування.' },
-        director: { title: 'Директор — Берник Тамара Миколаївна', text: 'Керує діяльністю ОЗ ЗСО «Степанський ліцей», організовує освітній процес, відповідає за якість освіти та безпеку учнів.' },
-        pedcouncil: { title: 'Педагогічна рада', text: 'Схвалює освітні програми, стратегію розвитку, рішення щодо оцінювання, вибору підручників та підвищення кваліфікації.' },
-        deputies: { title: 'Заступники директора та кафедри', text: 'Координують навчальну, виховну та методичну роботу кафедр початкової, філологічної, природничої, технологічної та спортивної галузей.' },
-        branches: { title: '5 філій опорного закладу', text: 'Зокрема філія с. Калинівка (вул. Шкільна, 3) та філія с. Труди, що забезпечують доступність освіти у селах громади.' },
-        selfgov: { title: 'Учнівське та батьківське самоврядування', text: 'Беруть участь у плануванні позашкільного життя, покращенні умов навчання та захисті прав учасників освітнього процесу.' }
-      };
+      function ukPlural(n, one, few, many) {
+        const abs = Math.abs(Number(n) || 0);
+        const mod10 = abs % 10, mod100 = abs % 100;
+        if (mod10 === 1 && mod100 !== 11) return `${abs} ${one}`;
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${abs} ${few}`;
+        return `${abs} ${many}`;
+      }
 
-      const REPORT_SLIDES = [
-        { title: 'Опорний заклад громади', body: '25 класів, 5 філій та 111 приміщень. Заклад забезпечує якісну загальну середню освіту українською мовою для учнів Степанської громади.' },
-        { title: 'Інклюзивна освіта', body: 'У закладі працює 11 інклюзивних класів (16 учнів), ресурсна кімната, заняття з логоритміки та команда асистентів вчителів.' },
-        { title: 'Учнівські досягнення та гуртки', body: 'Учні ліцею здобувають призові місця на олімпіадах з географії та конкурсі ім. Петра Яцика, активно розвиваються у творчому гуртку «Веселка» та спортивних секціях.' },
-        { title: 'Колектив і відкритість', body: '133 працівники забезпечують якісну освіту. Усі 21 розділ відкритості за ст. 30 ЗУ «Про освіту» доступні онлайн.' }
-      ];
+      let currentOrgKey = 'founder';
+      function getOrgDetails() {
+        const st = Object.assign({}, DEFAULT_STATE.stats, state.stats || {});
+        const branchesTxt = ukPlural(st.branches, 'філія', 'філії', 'філій');
+        return {
+          founder: { title: 'Засновник — Степанська селищна рада', text: `Затверджує Статут, фінансує діяльність опорного закладу (${branchesTxt}) із бюджету Степанської ТГ, закріплює територію обслуговування.` },
+          director: { title: 'Директор — Берник Тамара Миколаївна', text: 'Керує діяльністю ОЗ ЗСО «Степанський ліцей», організовує освітній процес, відповідає за якість освіти та безпеку учнів.' },
+          pedcouncil: { title: 'Педагогічна рада', text: 'Схвалює освітні програми, стратегію розвитку, рішення щодо оцінювання, вибору підручників та підвищення кваліфікації.' },
+          deputies: { title: 'Заступники директора та кафедри', text: 'Координують навчальну, виховну та методичну роботу кафедр початкової, філологічної, природничої, технологічної та спортивної галузей.' },
+          branches: { title: `${branchesTxt} опорного закладу`, text: 'Зокрема філія с. Калинівка (вул. Шкільна, 3) та філія с. Труди, що забезпечують доступність освіти у селах громади.' },
+          selfgov: { title: 'Учнівське та батьківське самоврядування', text: 'Беруть участь у плануванні позашкільного життя, покращенні умов навчання та захисті прав учасників освітнього процесу.' }
+        };
+      }
+
+      function getReportSlides() {
+        const st = Object.assign({}, DEFAULT_STATE.stats, state.stats || {});
+        return [
+          { title: 'Опорний заклад громади', body: `${ukPlural(st.classes, 'клас', 'класи', 'класів')}, ${ukPlural(st.branches, 'філія', 'філії', 'філій')} та ${ukPlural(st.rooms, 'приміщення', 'приміщення', 'приміщень')}. Заклад забезпечує якісну загальну середню освіту українською мовою для учнів Степанської громади.` },
+          { title: 'Інклюзивна освіта', body: `У закладі працює ${st.inclusiveClasses} інклюзивних класів, ресурсна кімната, заняття з логоритміки та команда асистентів вчителів.` },
+          { title: 'Учнівські досягнення та гуртки', body: 'Учні ліцею здобувають призові місця на олімпіадах з географії та конкурсі ім. Петра Яцика, активно розвиваються у творчому гуртку «Веселка» та спортивних секціях.' },
+          { title: 'Колектив і відкритість', body: `${ukPlural(st.staffCount, 'працівник', 'працівники', 'працівників')} забезпечують якісну освіту. Усі 21 розділ відкритості за ст. 30 ЗУ «Про освіту» доступні онлайн.` }
+        ];
+      }
 
       const PROGRAMS = {
         primary: { title: 'Початкова освіта (1–4 класи, НУШ)', items: ['Українська мова та літературне читання', 'Математика', 'Я досліджую світ', 'Іноземна мова', 'Інформатика (2–4 кл.)', 'Мистецтво, Дизайн і технології, Фізкультура'] },
@@ -1834,7 +1850,7 @@ ____________________________________
         document.getElementById('kpi-classes-sub').textContent = `класів (${st.inclusiveClasses} інклюзивних)`;
         document.getElementById('kpi-staff').textContent = st.staffCount;
         document.getElementById('kpi-rooms').textContent = st.rooms;
-        document.getElementById('kpi-rooms-sub').textContent = `приміщень та ${st.branches} філій`;
+        document.getElementById('kpi-rooms-sub').textContent = `приміщень та ${ukPlural(st.branches, 'філія', 'філії', 'філій')}`;
 
         const d10Cap = document.getElementById('doc10-capacity');
         const d10Cls = document.getElementById('doc10-classes');
@@ -1843,7 +1859,26 @@ ____________________________________
         if (d10Cap) d10Cap.textContent = `${st.capacity} учнів`;
         if (d10Cls) d10Cls.textContent = `${st.classes} (${st.inclusiveClasses} інкл.)`;
         if (d13Rooms) d13Rooms.textContent = st.rooms;
-        if (staffHeader) staffHeader.textContent = `Команда ліцею • ${st.staffCount} працівників (ІСУО) • На сайті: ${state.staff.length}`;
+        if (staffHeader) staffHeader.textContent = `Команда ліцею • ${ukPlural(st.staffCount, 'працівник', 'працівники', 'працівників')} (ІСУО) • На сайті: ${state.staff.length}`;
+
+        document.querySelectorAll('[data-stat]').forEach(el => {
+          const key = el.dataset.stat;
+          if (Object.prototype.hasOwnProperty.call(st, key)) el.textContent = st[key];
+        });
+        const phrases = {
+          branches: ukPlural(st.branches, 'філія', 'філії', 'філій'),
+          classes: ukPlural(st.classes, 'клас', 'класи', 'класів'),
+          staff: ukPlural(st.staffCount, 'працівник', 'працівники', 'працівників'),
+          persons: ukPlural(st.staffCount, 'особа', 'особи', 'осіб'),
+          rooms: ukPlural(st.rooms, 'приміщення', 'приміщення', 'приміщень')
+        };
+        document.querySelectorAll('[data-stat-phrase]').forEach(el => {
+          const key = el.dataset.statPhrase;
+          if (phrases[key]) el.textContent = phrases[key];
+        });
+
+        renderOrgDetail(currentOrgKey);
+        renderSlide(currentSlide);
 
         if (chartInstance) {
           chartInstance.data.datasets[0].data = [st.capacity, st.staffCount, st.rooms, st.classes, st.inclusiveClasses, st.branches];
@@ -2049,18 +2084,22 @@ ____________________________________
       }
 
       function renderOrgDetail(key) {
-        const info = ORG_DETAILS[key];
-        document.getElementById('org-detail').innerHTML = `<div class="font-bold text-slate-900 mb-1">${info.title}</div><p class="text-slate-700">${info.text}</p>`;
-        document.querySelectorAll('.org-node').forEach(n => n.classList.toggle('selected', n.dataset.org === key));
+        currentOrgKey = key || currentOrgKey || 'founder';
+        const details = getOrgDetails();
+        const info = details[currentOrgKey] || details.founder;
+        const box = document.getElementById('org-detail');
+        if (box) box.innerHTML = `<div class="font-bold text-slate-900 mb-1">${info.title}</div><p class="text-slate-700">${info.text}</p>`;
+        document.querySelectorAll('.org-node').forEach(n => n.classList.toggle('selected', n.dataset.org === currentOrgKey));
       }
 
       function renderSlide(idx) {
-        currentSlide = (idx + REPORT_SLIDES.length) % REPORT_SLIDES.length;
-        const s = REPORT_SLIDES[currentSlide];
-        document.getElementById('slide-badge').textContent = `Слайд ${currentSlide + 1} з ${REPORT_SLIDES.length}`;
+        const slides = getReportSlides();
+        currentSlide = (idx + slides.length) % slides.length;
+        const s = slides[currentSlide];
+        document.getElementById('slide-badge').textContent = `Слайд ${currentSlide + 1} з ${slides.length}`;
         document.getElementById('slide-title').textContent = s.title;
         document.getElementById('slide-body').textContent = s.body;
-        document.getElementById('slide-dots').innerHTML = REPORT_SLIDES.map((_, i) => `<span class="w-2.5 h-2.5 rounded-full ${i === currentSlide ? 'bg-amber-400' : 'bg-white/30'}"></span>`).join('');
+        document.getElementById('slide-dots').innerHTML = slides.map((_, i) => `<span class="w-2.5 h-2.5 rounded-full ${i === currentSlide ? 'bg-amber-400' : 'bg-white/30'}"></span>`).join('');
       }
 
       function renderProgram(key) {
