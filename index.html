@@ -910,6 +910,7 @@ ____________________________________
         <button type="button" data-admin-tab="schedule" class="admin-tab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-slate-700 transition">Розклад</button>
         <button type="button" data-admin-tab="settings" class="admin-tab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-slate-700 transition">Показники, фото та копія</button>
         <button type="button" data-admin-tab="gdrive" class="admin-tab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-slate-700 transition inline-flex items-center gap-1.5"><i data-lucide="hard-drive-upload" class="w-4 h-4"></i> Google Диск</button>
+        <button type="button" data-admin-tab="appeals" class="admin-tab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-slate-700 transition inline-flex items-center gap-1.5"><i data-lucide="mail" class="w-4 h-4 text-blue-600"></i> Звернення <span id="admin-appeals-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black leading-none">0</span></button>
         <button type="button" data-admin-tab="firebase" class="admin-tab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-slate-700 transition inline-flex items-center gap-1.5"><i data-lucide="flame" class="w-4 h-4 text-amber-500"></i> Firebase</button>
       </div>
 
@@ -1172,6 +1173,32 @@ ____________________________________
         </div>
 
 
+      </div>
+
+      <!-- Admin Tab 8: Appeals / Звернення -->
+      <div id="admin-panel-appeals" class="admin-panel hidden space-y-5">
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="admin-appeals-heading" class="font-extrabold text-slate-900">Вхідні звернення (0)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Усі повідомлення з розділу «Контакти» зберігаються у Firebase та дублюються на вказану пошту через Google Apps Script.</p>
+            </div>
+            <button id="appeals-refresh-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition inline-flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Оновити</button>
+          </div>
+          <div class="flex flex-wrap items-end gap-2 pt-2 border-t border-slate-200">
+            <div class="flex-1 min-w-[220px]">
+              <label for="appeals-email-input" class="block text-xs font-bold text-slate-700 mb-1">Пошта для дублювання звернень</label>
+              <input id="appeals-email-input" type="email" value="znz_stepan@ukr.net" placeholder="znz_stepan@ukr.net" class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300" />
+            </div>
+            <button id="appeals-email-save-btn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">Зберегти пошту</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-appeal-filter="all" class="appeal-filter-btn pill-btn active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 transition">Усі</button>
+            <button type="button" data-appeal-filter="new" class="appeal-filter-btn pill-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 transition">Нові</button>
+            <button type="button" data-appeal-filter="done" class="appeal-filter-btn pill-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 transition">Опрацьовані</button>
+          </div>
+          <div id="admin-appeals-list" class="space-y-3"></div>
+        </div>
       </div>
     </section>
 
@@ -1532,6 +1559,7 @@ ____________________________________
           staff: state.staff || [],
           bells: state.bells || [],
           timetable: state.timetable || {},
+          appealEmail: state.appealEmail || 'znz_stepan@ukr.net',
           gdrive: {
             webhookUrl: (state.gdrive && state.gdrive.webhookUrl) || '',
             folderId: (state.gdrive && state.gdrive.folderId) || '1mB5AO0VeGTZIeB8Qy1wytC5sYq19bFCj',
@@ -1614,6 +1642,7 @@ ____________________________________
             }
             if (Array.isArray(remote.bells) && remote.bells.length) state.bells = remote.bells;
             if (remote.timetable && typeof remote.timetable === 'object') state.timetable = remote.timetable;
+            if (typeof remote.appealEmail === 'string' && remote.appealEmail.trim()) state.appealEmail = remote.appealEmail.trim();
             if (remote.gdrive && typeof remote.gdrive === 'object') {
               state.gdrive = Object.assign({}, state.gdrive || {}, {
                 webhookUrl: remote.gdrive.webhookUrl || (state.gdrive && state.gdrive.webhookUrl) || '',
@@ -1661,6 +1690,152 @@ ____________________________________
             await pullStateFromFirebase(true);
           }
         } catch (e) {}
+      }
+
+      const APPEALS_STORAGE_KEY = 'stepansky_lyceum_appeals_v1';
+      let appealsList = [];
+      let currentAppealFilter = 'all';
+
+      function escapeHtmlSafe(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getAppealsEndpoint(itemId) {
+        const base = getFirebaseBaseUrl();
+        if (!base) return '';
+        return itemId ? `${base}/stepansky_lyceum_appeals/${encodeURIComponent(itemId)}.json` : `${base}/stepansky_lyceum_appeals.json`;
+      }
+
+      function loadLocalAppeals() {
+        try {
+          const raw = localStorage.getItem(APPEALS_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) appealsList = parsed;
+          }
+        } catch (e) {}
+      }
+
+      function saveLocalAppeals() {
+        try { localStorage.setItem(APPEALS_STORAGE_KEY, JSON.stringify(appealsList)); } catch (e) {}
+      }
+
+      function renderAppealsAdmin() {
+        const emailInp = document.getElementById('appeals-email-input');
+        if (emailInp && document.activeElement !== emailInp) {
+          emailInp.value = state.appealEmail || 'znz_stepan@ukr.net';
+        }
+        const newCount = appealsList.filter(a => a.status !== 'done').length;
+        const badge = document.getElementById('admin-appeals-badge');
+        if (badge) {
+          badge.textContent = newCount;
+          badge.classList.toggle('hidden', newCount === 0);
+        }
+        const heading = document.getElementById('admin-appeals-heading');
+        if (heading) heading.textContent = `Вхідні звернення (${appealsList.length}${newCount ? ' • нових: ' + newCount : ''})`;
+
+        const listEl = document.getElementById('admin-appeals-list');
+        if (!listEl) return;
+        const filtered = appealsList.filter(a => {
+          if (currentAppealFilter === 'new') return a.status !== 'done';
+          if (currentAppealFilter === 'done') return a.status === 'done';
+          return true;
+        });
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500">Звернень у цій категорії поки немає.</div>';
+          return;
+        }
+        listEl.innerHTML = filtered.map(a => {
+          const isDone = a.status === 'done';
+          const contactEsc = escapeHtmlSafe(a.contact);
+          const contactLink = a.contact && a.contact.includes('@')
+            ? `<a href="mailto:${contactEsc}" class="text-blue-600 hover:underline font-semibold">${contactEsc}</a>`
+            : `<a href="tel:${contactEsc.replace(/[^+\d]/g, '')}" class="text-blue-600 hover:underline font-semibold">${contactEsc}</a>`;
+          return `
+            <div class="p-4 rounded-2xl border ${isDone ? 'bg-slate-50 border-slate-200' : 'bg-blue-50/40 border-blue-200'} space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <span class="font-extrabold text-slate-900">${escapeHtmlSafe(a.name)}</span>
+                  <span class="text-slate-400">•</span>
+                  ${contactLink}
+                  <span class="text-slate-400">•</span>
+                  <span class="text-slate-500">${escapeHtmlSafe(a.date)}</span>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${isDone ? 'Опрацьовано' : 'Нове'}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-800 whitespace-pre-wrap leading-relaxed bg-white p-3 rounded-xl border border-slate-200/80">${escapeHtmlSafe(a.message)}</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-toggle-appeal="${escapeHtmlSafe(a.id)}" class="px-3 py-1.5 rounded-xl ${isDone ? 'bg-slate-200 hover:bg-slate-300 text-slate-800' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-xs font-bold transition">${isDone ? 'Повернути в нові' : 'Позначити опрацьованим'}</button>
+                <button type="button" data-del-appeal="${escapeHtmlSafe(a.id)}" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Видалити</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-toggle-appeal]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.toggleAppeal;
+            const item = appealsList.find(x => x.id === id);
+            if (!item) return;
+            item.status = item.status === 'done' ? 'new' : 'done';
+            saveLocalAppeals();
+            renderAppealsAdmin();
+            const ep = getAppealsEndpoint(id);
+            if (ep) {
+              try {
+                await fetch(ep, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ status: item.status })
+                });
+              } catch (e) {}
+            }
+          });
+        });
+        listEl.querySelectorAll('[data-del-appeal]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.delAppeal;
+            appealsList = appealsList.filter(x => x.id !== id);
+            saveLocalAppeals();
+            renderAppealsAdmin();
+            const ep = getAppealsEndpoint(id);
+            if (ep) {
+              try { await fetch(ep, { method: 'DELETE' }); } catch (e) {}
+            }
+            showToast('Звернення видалено');
+          });
+        });
+      }
+
+      async function fetchAppealsFromFirebase(silent) {
+        loadLocalAppeals();
+        const ep = getAppealsEndpoint();
+        if (!ep) {
+          renderAppealsAdmin();
+          return;
+        }
+        try {
+          const res = await fetch(ep, { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && typeof data === 'object') {
+            appealsList = Object.entries(data).map(([id, val]) => Object.assign({ id }, val || {}))
+              .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+          } else {
+            appealsList = [];
+          }
+          saveLocalAppeals();
+          renderAppealsAdmin();
+          if (!silent) showToast('Список звернень оновлено');
+        } catch (err) {
+          renderAppealsAdmin();
+          if (!silent) showToast('Не вдалося оновити звернення з Firebase');
+        }
       }
 
       function renderFirebaseUI() {
@@ -2517,6 +2692,7 @@ ____________________________________
         document.getElementById('set-vacancies').value = state.vacanciesText || '';
         renderGDriveUI();
         renderFirebaseUI();
+        renderAppealsAdmin();
       }
 
       function loadAdminScheduleTextarea() {
@@ -2672,9 +2848,88 @@ ____________________________________
           });
         });
 
-        // Contact form
-        document.getElementById('contact-form').addEventListener('submit', e => {
-          e.preventDefault(); e.target.reset(); showToast('Звернення сформовано!');
+        // Contact form -> Firebase + Email via Google Apps Script
+        document.getElementById('contact-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const name = document.getElementById('cf-name').value.trim();
+          const contact = document.getElementById('cf-email').value.trim();
+          const message = document.getElementById('cf-msg').value.trim();
+          if (!name || !contact || !message) return;
+
+          const submitBtn = e.target.querySelector('button[type="submit"]');
+          const prevLabel = submitBtn ? submitBtn.textContent : '';
+          if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Надсилання...'; }
+
+          const now = new Date();
+          const appeal = {
+            name: name,
+            contact: contact,
+            message: message,
+            date: now.toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+            createdAt: now.toISOString(),
+            status: 'new'
+          };
+
+          let savedCloud = false;
+          const ep = getAppealsEndpoint();
+          if (ep) {
+            try {
+              const res = await fetch(ep, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(appeal)
+              });
+              if (res.ok) {
+                const created = await res.json().catch(() => ({}));
+                appeal.id = created.name || ('local_' + Date.now());
+                savedCloud = true;
+              }
+            } catch (err) {}
+          }
+          if (!appeal.id) appeal.id = 'local_' + Date.now();
+          loadLocalAppeals();
+          appealsList.unshift(appeal);
+          saveLocalAppeals();
+          if (isAdmin) renderAppealsAdmin();
+
+          // Optional email copy via connected Google Apps Script
+          const gd = state.gdrive || {};
+          if (gd.webhookUrl && gd.webhookUrl.startsWith('https://')) {
+            fetch(gd.webhookUrl, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'sendAppeal',
+                to: state.appealEmail || 'znz_stepan@ukr.net',
+                name: appeal.name,
+                contact: appeal.contact,
+                message: appeal.message,
+                date: appeal.date
+              })
+            }).catch(() => {});
+          }
+
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = prevLabel; }
+          e.target.reset();
+          showToast(savedCloud ? 'Звернення надіслано адміністрації ліцею!' : 'Звернення збережено!');
+        });
+
+        // Appeals admin controls
+        document.getElementById('appeals-refresh-btn').addEventListener('click', () => fetchAppealsFromFirebase(false));
+        document.getElementById('appeals-email-save-btn').addEventListener('click', () => {
+          const val = document.getElementById('appeals-email-input').value.trim();
+          if (!val || !val.includes('@')) { showToast('Введіть коректну електронну пошту'); return; }
+          state.appealEmail = val;
+          saveState();
+          showToast('Пошту для звернень збережено!');
+        });
+        document.querySelectorAll('.appeal-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentAppealFilter = btn.dataset.appealFilter;
+            document.querySelectorAll('.appeal-filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+            renderAppealsAdmin();
+          });
         });
 
         // Preview modal close
@@ -2713,6 +2968,7 @@ ____________________________________
             document.getElementById('admin-ribbon').classList.remove('hidden');
             renderAdminAll();
             switchView('admin');
+            fetchAppealsFromFirebase(true);
             showToast('Ви увійшли в Адмінку');
           } else {
             document.getElementById('login-error').classList.remove('hidden');
@@ -2732,6 +2988,7 @@ ____________________________________
           btn.addEventListener('click', () => {
             document.querySelectorAll('.admin-tab').forEach(b => b.classList.toggle('active', b === btn));
             document.querySelectorAll('.admin-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'admin-panel-' + btn.dataset.adminTab));
+            if (btn.dataset.adminTab === 'appeals') fetchAppealsFromFirebase(true);
           });
         });
 
