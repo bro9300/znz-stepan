@@ -110,9 +110,18 @@
       header, nav, footer, .no-print { display: none !important; }
       body { background: #fff !important; }
     }
+    /* Seasonal animations & winter garland */
+    #seasonal-fx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 45; }
+    .seasonal-garland { position: relative; height: 14px; overflow: hidden; pointer-events: none; display: flex; justify-content: space-around; align-items: flex-start; padding: 0 8px; }
+    .seasonal-garland::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(148,163,184,0.45), transparent); }
+    .garland-bulb { width: 7px; height: 9px; border-radius: 50% 50% 60% 60%; margin-top: 2px; position: relative; animation: garlandGlow 2.4s ease-in-out infinite alternate; }
+    .garland-bulb::before { content: ''; position: absolute; top: -2px; left: 2px; width: 3px; height: 3px; background: #475569; border-radius: 1px; }
+    @keyframes garlandGlow { 0% { opacity: 0.45; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1.08); } }
+    @media (prefers-reduced-motion: reduce) { #seasonal-fx-canvas, #seasonal-garland { display: none !important; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+  <canvas id="seasonal-fx-canvas" class="no-print" aria-hidden="true"></canvas>
 
   <!-- Admin Status Ribbon (visible only when logged into admin) -->
   <div id="admin-ribbon" class="hidden bg-gradient-to-r from-indigo-700 via-blue-700 to-sky-600 text-white text-xs py-2 px-4 no-print">
@@ -193,6 +202,7 @@
       <button type="button" data-view="schedule" class="nav-btn w-full text-left px-3 py-2.5 rounded-xl text-sm text-slate-700 hover:bg-slate-100">Розклад</button>
       <button type="button" data-view="contacts" class="nav-btn w-full text-left px-3 py-2.5 rounded-xl text-sm text-slate-700 hover:bg-slate-100">Контакти</button>
     </div>
+    <div id="seasonal-garland" class="seasonal-garland hidden no-print" aria-hidden="true"></div>
   </header>
 
   <!-- Main Container -->
@@ -1094,13 +1104,52 @@ ____________________________________
           <button id="set-save-btn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition">Зберегти всі налаштування</button>
         </div>
 
-        <div class="bg-white rounded-3xl border border-slate-200 p-6 space-y-4 h-fit">
-          <h2 class="font-extrabold text-slate-900">Резервна копія даних сайту (JSON)</h2>
-          <p class="text-xs text-slate-600">Ви можете зберегти всі внесені новини, список працівників і розклад у файл JSON або відновити стандартні налаштування.</p>
-          <div class="flex flex-wrap gap-2">
-            <button id="export-json-btn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-blue-700 text-white text-xs font-bold transition">Експортувати JSON</button>
-            <button id="backup-drive-btn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Зберегти JSON на Google Диск</button>
-            <button id="reset-defaults-btn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">Скинути до початкових</button>
+        <div class="space-y-6 h-fit">
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-blue-600"></i> Сезонні анімації сайту</h2>
+              <span id="seasonal-status-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">Авто</span>
+            </div>
+            <p class="text-xs text-slate-600">Легкі фонові ефекти, які автоматично змінюються за порою року (сніг узимку, пелюстки навесні, сонячні відблиски влітку, листя восени) або вмикаються вручну.</p>
+            <label class="flex items-center gap-2.5 text-xs font-bold text-slate-800 cursor-pointer">
+              <input id="set-seasonal-enabled" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <span>Увімкнути сезонні анімації на сайті</span>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="set-seasonal-mode" class="block text-xs font-bold text-slate-700 mb-1">Режим сезону</label>
+                <select id="set-seasonal-mode" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                  <option value="auto">Автоматично за датою</option>
+                  <option value="winter">Зима (снігопад)</option>
+                  <option value="spring">Весна (пелюстки цвіту)</option>
+                  <option value="summer">Літо (сонячні відблиски)</option>
+                  <option value="autumn">Осінь (осіннє листя)</option>
+                </select>
+              </div>
+              <div>
+                <label for="set-seasonal-intensity" class="block text-xs font-bold text-slate-700 mb-1">Інтенсивність</label>
+                <select id="set-seasonal-intensity" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                  <option value="light">Делікатна</option>
+                  <option value="normal">Помірна (рекомендовано)</option>
+                  <option value="rich">Насичена</option>
+                </select>
+              </div>
+            </div>
+            <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input id="set-seasonal-garland" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <span>Показувати зимову гірлянду під шапкою сайту (у зимовому режимі)</span>
+            </label>
+            <button id="set-seasonal-save-btn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">Зберегти налаштування анімації</button>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
+            <h2 class="font-extrabold text-slate-900">Резервна копія даних сайту (JSON)</h2>
+            <p class="text-xs text-slate-600">Ви можете зберегти всі внесені новини, список працівників і розклад у файл JSON або відновити стандартні налаштування.</p>
+            <div class="flex flex-wrap gap-2">
+              <button id="export-json-btn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-blue-700 text-white text-xs font-bold transition">Експортувати JSON</button>
+              <button id="backup-drive-btn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Зберегти JSON на Google Диск</button>
+              <button id="reset-defaults-btn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">Скинути до початкових</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1275,6 +1324,12 @@ ____________________________________
         },
         heroPhoto: 'https://content.e-schools.info/znz-stepan/img/photo1655720516_BgjcHz5.jpeg',
         vacanciesText: 'Станом на поточний навчальний рік вакантних посад немає. Резюме можна надсилати на znz_stepan@ukr.net або за тел. (03655) 4-22-16.',
+        seasonal: {
+          enabled: true,
+          mode: 'auto',
+          intensity: 'normal',
+          garland: true
+        },
         docLinks: {},
         adminPassHash: '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab',
         gdrive: {
@@ -1560,6 +1615,7 @@ ____________________________________
           bells: state.bells || [],
           timetable: state.timetable || {},
           appealEmail: state.appealEmail || 'znz_stepan@ukr.net',
+          seasonal: Object.assign({}, DEFAULT_STATE.seasonal, state.seasonal || {}),
           gdrive: {
             webhookUrl: (state.gdrive && state.gdrive.webhookUrl) || '',
             folderId: (state.gdrive && state.gdrive.folderId) || '1mB5AO0VeGTZIeB8Qy1wytC5sYq19bFCj',
@@ -1643,6 +1699,9 @@ ____________________________________
             if (Array.isArray(remote.bells) && remote.bells.length) state.bells = remote.bells;
             if (remote.timetable && typeof remote.timetable === 'object') state.timetable = remote.timetable;
             if (typeof remote.appealEmail === 'string' && remote.appealEmail.trim()) state.appealEmail = remote.appealEmail.trim();
+            if (remote.seasonal && typeof remote.seasonal === 'object') {
+              state.seasonal = Object.assign({}, DEFAULT_STATE.seasonal, remote.seasonal);
+            }
             if (remote.gdrive && typeof remote.gdrive === 'object') {
               state.gdrive = Object.assign({}, state.gdrive || {}, {
                 webhookUrl: remote.gdrive.webhookUrl || (state.gdrive && state.gdrive.webhookUrl) || '',
@@ -2011,8 +2070,248 @@ ____________________________________
         }
       }
 
+      // ===== SEASONAL ANIMATIONS ENGINE =====
+      const SEASON_LABELS = { winter: 'Зима', spring: 'Весна', summer: 'Літо', autumn: 'Осінь' };
+      let __seasonalRaf = null;
+      let __seasonalParticles = [];
+      let __seasonalActiveKey = '';
+
+      function detectCurrentSeason() {
+        const m = new Date().getMonth(); // 0=Jan ... 11=Dec
+        if (m === 11 || m <= 1) return 'winter';
+        if (m >= 2 && m <= 4) return 'spring';
+        if (m >= 5 && m <= 7) return 'summer';
+        return 'autumn';
+      }
+
+      function getSeasonalConfig() {
+        return Object.assign({}, DEFAULT_STATE.seasonal, state.seasonal || {});
+      }
+
+      function updateSeasonalStatusPill(cfg) {
+        const pill = document.getElementById('seasonal-status-pill');
+        if (!pill) return;
+        if (!cfg.enabled) {
+          pill.textContent = 'Вимкнено';
+          pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600';
+          return;
+        }
+        const active = cfg.mode === 'auto' ? detectCurrentSeason() : cfg.mode;
+        const label = SEASON_LABELS[active] || 'Зима';
+        pill.textContent = cfg.mode === 'auto' ? `Активно: ${label} (Авто)` : `Активно: ${label}`;
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+      }
+
+      function renderSeasonalGarland(show) {
+        const el = document.getElementById('seasonal-garland');
+        if (!el) return;
+        if (!show) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+        el.classList.remove('hidden');
+        const count = window.innerWidth < 640 ? 14 : 26;
+        const colors = ['#facc15', '#38bdf8', '#fb7185', '#34d399', '#fde047', '#60a5fa'];
+        el.innerHTML = Array.from({ length: count }, (_, i) => {
+          const c = colors[i % colors.length];
+          const delay = ((i * 0.23) % 2.2).toFixed(2);
+          return `<span class="garland-bulb" style="background:${c};box-shadow:0 0 8px ${c};animation-delay:${delay}s"></span>`;
+        }).join('');
+      }
+
+      function createSeasonalParticle(season, w, h, randomY) {
+        const y = randomY ? Math.random() * h : (season === 'summer' ? h + 10 : -15);
+        if (season === 'winter') {
+          const r = 1.4 + Math.random() * 3.4;
+          return {
+            x: Math.random() * w, y, r,
+            vx: (Math.random() - 0.5) * 0.45,
+            vy: 0.45 + Math.random() * 1.05,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.38 + Math.random() * 0.5,
+            crystal: r > 3.5 && Math.random() > 0.55
+          };
+        }
+        if (season === 'spring') {
+          const palette = ['#fbcfe8', '#f9a8d4', '#fce7f3', '#fda4af'];
+          return {
+            x: Math.random() * w, y,
+            r: 4 + Math.random() * 4.5,
+            vx: 0.35 + Math.random() * 0.65,
+            vy: 0.55 + Math.random() * 0.9,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 0.04,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.5 + Math.random() * 0.35,
+            color: palette[Math.floor(Math.random() * palette.length)]
+          };
+        }
+        if (season === 'autumn') {
+          const palette = ['#f59e0b', '#ea580c', '#dc2626', '#eab308', '#d97706'];
+          return {
+            x: Math.random() * w, y,
+            r: 5 + Math.random() * 5,
+            vx: 0.2 + Math.random() * 0.7,
+            vy: 0.7 + Math.random() * 1.1,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 0.05,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.55 + Math.random() * 0.35,
+            color: palette[Math.floor(Math.random() * palette.length)]
+          };
+        }
+        // summer: soft floating golden bokeh / fireflies
+        const palette = ['#fde68a', '#fef08a', '#bae6fd', '#fed7aa'];
+        return {
+          x: Math.random() * w, y,
+          r: 2 + Math.random() * 4,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -(0.2 + Math.random() * 0.45),
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.2 + Math.random() * 0.38,
+          color: palette[Math.floor(Math.random() * palette.length)]
+        };
+      }
+
+      function applySeasonalAnimations(overrideCfg) {
+        const cfg = overrideCfg || getSeasonalConfig();
+        updateSeasonalStatusPill(cfg);
+        const canvas = document.getElementById('seasonal-fx-canvas');
+        if (!canvas) return;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const activeSeason = cfg.mode === 'auto' ? detectCurrentSeason() : cfg.mode;
+        renderSeasonalGarland(Boolean(cfg.enabled && !reduced && cfg.garland && activeSeason === 'winter'));
+
+        if (!cfg.enabled || reduced) {
+          if (__seasonalRaf) { cancelAnimationFrame(__seasonalRaf); __seasonalRaf = null; }
+          __seasonalActiveKey = '';
+          const ctx = canvas.getContext('2d');
+          if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.style.display = 'none';
+          return;
+        }
+
+        canvas.style.display = 'block';
+        const isMobile = window.innerWidth < 768;
+        const baseCounts = { light: 22, normal: 42, rich: 68 };
+        const count = Math.round((baseCounts[cfg.intensity] || 42) * (isMobile ? 0.55 : 1));
+        const key = `${activeSeason}:${count}`;
+
+        const resize = () => {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.floor(window.innerWidth * dpr);
+          canvas.height = Math.floor(window.innerHeight * dpr);
+          const ctx = canvas.getContext('2d');
+          if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        resize();
+
+        if (__seasonalActiveKey !== key) {
+          __seasonalActiveKey = key;
+          __seasonalParticles = Array.from({ length: count }, () =>
+            createSeasonalParticle(activeSeason, window.innerWidth, window.innerHeight, true)
+          );
+        }
+
+        if (__seasonalRaf) cancelAnimationFrame(__seasonalRaf);
+        const ctx = canvas.getContext('2d');
+        let tick = 0;
+
+        const loop = () => {
+          if (document.hidden) {
+            __seasonalRaf = requestAnimationFrame(loop);
+            return;
+          }
+          tick += 0.015;
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          ctx.clearRect(0, 0, w, h);
+
+          for (let i = 0; i < __seasonalParticles.length; i++) {
+            const p = __seasonalParticles[i];
+            p.x += p.vx + Math.sin(tick + p.phase) * 0.45;
+            p.y += p.vy;
+            if (p.angle !== undefined) p.angle += p.spin;
+
+            if (activeSeason === 'summer') {
+              if (p.y < -15 || p.x < -15 || p.x > w + 15) {
+                __seasonalParticles[i] = createSeasonalParticle(activeSeason, w, h, false);
+                continue;
+              }
+              const pulse = 0.5 + 0.5 * Math.sin(tick * 2.2 + p.phase);
+              ctx.save();
+              ctx.globalAlpha = p.alpha * pulse;
+              ctx.fillStyle = p.color;
+              ctx.shadowColor = p.color;
+              ctx.shadowBlur = 10;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            } else if (activeSeason === 'winter') {
+              if (p.y > h + 15 || p.x < -20 || p.x > w + 20) {
+                __seasonalParticles[i] = createSeasonalParticle(activeSeason, w, h, false);
+                continue;
+              }
+              ctx.save();
+              ctx.globalAlpha = p.alpha;
+              if (p.crystal) {
+                ctx.translate(p.x, p.y);
+                ctx.strokeStyle = '#e0f2fe';
+                ctx.lineWidth = 1;
+                for (let b = 0; b < 3; b++) {
+                  ctx.rotate(Math.PI / 3);
+                  ctx.beginPath();
+                  ctx.moveTo(-p.r, 0);
+                  ctx.lineTo(p.r, 0);
+                  ctx.stroke();
+                }
+              } else {
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = '#93c5fd';
+                ctx.shadowBlur = 5;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.restore();
+            } else {
+              // spring petals or autumn leaves
+              if (p.y > h + 20 || p.x < -25 || p.x > w + 25) {
+                __seasonalParticles[i] = createSeasonalParticle(activeSeason, w, h, false);
+                continue;
+              }
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.angle);
+              ctx.globalAlpha = p.alpha;
+              ctx.fillStyle = p.color;
+              ctx.beginPath();
+              if (activeSeason === 'spring') {
+                ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
+              } else {
+                ctx.moveTo(0, -p.r);
+                ctx.quadraticCurveTo(p.r * 0.85, -p.r * 0.2, 0, p.r);
+                ctx.quadraticCurveTo(-p.r * 0.85, -p.r * 0.2, 0, -p.r);
+              }
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+          __seasonalRaf = requestAnimationFrame(loop);
+        };
+        __seasonalRaf = requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => {
+        const cfg = getSeasonalConfig();
+        if (cfg.enabled) applySeasonalAnimations(cfg);
+      });
+
       // ===== RENDER HOME =====
       function applyHeroAndSettings() {
+        applySeasonalAnimations();
         const img = document.getElementById('hero-school-photo');
         img.onerror = function () {
           if (this.src !== FALLBACK_HERO) this.src = FALLBACK_HERO;
@@ -2847,6 +3146,16 @@ ____________________________________
         document.getElementById('set-branches').value = st.branches;
         document.getElementById('set-hero-url').value = state.heroPhoto || '';
         document.getElementById('set-vacancies').value = state.vacanciesText || '';
+        const sc = getSeasonalConfig();
+        const scEn = document.getElementById('set-seasonal-enabled');
+        const scMode = document.getElementById('set-seasonal-mode');
+        const scInt = document.getElementById('set-seasonal-intensity');
+        const scGar = document.getElementById('set-seasonal-garland');
+        if (scEn) scEn.checked = Boolean(sc.enabled);
+        if (scMode) scMode.value = sc.mode || 'auto';
+        if (scInt) scInt.value = sc.intensity || 'normal';
+        if (scGar) scGar.checked = Boolean(sc.garland);
+        updateSeasonalStatusPill(sc);
         renderGDriveUI();
         renderFirebaseUI();
         renderAppealsAdmin();
@@ -3433,8 +3742,31 @@ ____________________________________
           const urlVal = document.getElementById('set-hero-url').value.trim();
           if (urlVal && urlVal !== '(завантажено локальне фото)') state.heroPhoto = urlVal;
           state.vacanciesText = document.getElementById('set-vacancies').value.trim();
+          state.seasonal = readSeasonalForm();
           saveState(); applyHeroAndSettings(); showToast('Показники та налаштування збережено!');
         });
+
+        function readSeasonalForm() {
+          return {
+            enabled: Boolean(document.getElementById('set-seasonal-enabled') && document.getElementById('set-seasonal-enabled').checked),
+            mode: (document.getElementById('set-seasonal-mode') && document.getElementById('set-seasonal-mode').value) || 'auto',
+            intensity: (document.getElementById('set-seasonal-intensity') && document.getElementById('set-seasonal-intensity').value) || 'normal',
+            garland: Boolean(document.getElementById('set-seasonal-garland') && document.getElementById('set-seasonal-garland').checked)
+          };
+        }
+        ['set-seasonal-enabled', 'set-seasonal-mode', 'set-seasonal-intensity', 'set-seasonal-garland'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('change', () => applySeasonalAnimations(readSeasonalForm()));
+        });
+        const scSaveBtn = document.getElementById('set-seasonal-save-btn');
+        if (scSaveBtn) {
+          scSaveBtn.addEventListener('click', () => {
+            state.seasonal = readSeasonalForm();
+            saveState();
+            applySeasonalAnimations();
+            showToast(state.seasonal.enabled ? 'Сезонні анімації збережено!' : 'Сезонні анімації вимкнено та збережено');
+          });
+        }
 
         // Admin: Export JSON & Reset
         document.getElementById('export-json-btn').addEventListener('click', () => {
