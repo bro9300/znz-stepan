@@ -1916,7 +1916,8 @@ ____________________________________
             throw new Error('Apps Script повернув не JSON (перевірте, що веб-додаток розгорнуто з доступом «Усі» / Anyone)');
           }
           if (json && json.ok) {
-            const finalUrl = mimeType && mimeType.startsWith('image/') ? (json.directUrl || json.viewUrl) : (json.viewUrl || json.directUrl);
+            const rawImgUrl = json.directUrl || json.viewUrl;
+            const finalUrl = mimeType && mimeType.startsWith('image/') ? normalizeDriveImageUrl(rawImgUrl) : (json.viewUrl || json.directUrl);
             state.uploadLog = state.uploadLog || [];
             state.uploadLog.unshift({
               name: fileName,
@@ -2061,6 +2062,88 @@ ____________________________________
         }
       }
 
+      function normalizeDriveImageUrl(url) {
+        if (!url) return '';
+        const u = String(url).trim();
+        if (u.startsWith('data:')) return u;
+        const gd = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=|thumbnail\?(?:[^#]*&)?id=)([A-Za-z0-9_-]+)/);
+        if (gd) return `https://drive.google.com/thumbnail?id=${gd[1]}&sz=w1200`;
+        return u;
+      }
+
+      function isCustomNewsPhoto(photo) {
+        if (!photo) return false;
+        const p = String(photo).trim();
+        if (!p || p === FALLBACK_HERO || p.includes('watermarked_img_151284955115283206')) return false;
+        return true;
+      }
+
+      function getVideoThumbnailUrl(url) {
+        if (!url) return '';
+        const u = String(url).trim();
+        const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+        if (yt) return `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`;
+        const gd = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]+)/);
+        if (gd) return `https://drive.google.com/thumbnail?id=${gd[1]}&sz=w1200`;
+        return '';
+      }
+
+      function resolveNewsCardMedia(n) {
+        if (isCustomNewsPhoto(n.photo)) {
+          return { type: 'img', src: normalizeDriveImageUrl(n.photo) };
+        }
+        if (n.videoPoster) {
+          return { type: 'img', src: normalizeDriveImageUrl(n.videoPoster) };
+        }
+        if (n.videoUrl) {
+          const thumb = getVideoThumbnailUrl(n.videoUrl);
+          if (thumb) return { type: 'img', src: thumb };
+          return { type: 'video', src: n.videoUrl.trim() };
+        }
+        return { type: 'img', src: FALLBACK_HERO };
+      }
+
+      function captureVideoFrame(file) {
+        return new Promise(resolve => {
+          try {
+            const url = URL.createObjectURL(file);
+            const video = document.createElement('video');
+            video.muted = true;
+            video.playsInline = true;
+            video.preload = 'metadata';
+            video.src = url;
+            const finish = (val) => {
+              URL.revokeObjectURL(url);
+              resolve(val || '');
+            };
+            const timer = setTimeout(() => finish(''), 5000);
+            video.addEventListener('loadeddata', () => {
+              const target = (video.duration && isFinite(video.duration)) ? Math.min(1, video.duration * 0.25) : 0;
+              try { video.currentTime = target; } catch (_) { clearTimeout(timer); finish(''); }
+            });
+            video.addEventListener('seeked', () => {
+              clearTimeout(timer);
+              try {
+                const w = video.videoWidth || 640;
+                const h = video.videoHeight || 360;
+                const scale = Math.min(1, 800 / Math.max(w, h));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(w * scale));
+                canvas.height = Math.max(1, Math.round(h * scale));
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                finish(canvas.toDataURL('image/jpeg', 0.78));
+              } catch (_) {
+                finish('');
+              }
+            });
+            video.addEventListener('error', () => { clearTimeout(timer); finish(''); });
+          } catch (_) {
+            resolve('');
+          }
+        });
+      }
+
       function renderHomeNews() {
         const grid = document.getElementById('home-news-grid');
         const list = state.news.filter(n => currentNewsCat === 'all' || n.cat === currentNewsCat);
@@ -2070,12 +2153,15 @@ ____________________________________
         }
         const badgeColor = (c) => c === 'Спорт' ? 'bg-emerald-100 text-emerald-800' : c === 'Досягнення' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800';
         grid.innerHTML = list.map(n => {
-          const imgSrc = n.photo || FALLBACK_HERO;
+          const media = resolveNewsCardMedia(n);
+          const mediaHtml = media.type === 'video'
+            ? `<video src="${media.src}#t=0.5" preload="metadata" muted playsinline class="w-full h-full object-cover group-hover:scale-105 transition duration-500"></video>`
+            : `<img data-news-img src="${media.src}" alt="${n.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />`;
           return `
           <article class="group bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-xs hover:shadow-xl transition duration-300 flex flex-col justify-between">
             <div>
               <div data-read-news="${n.id}" class="relative h-48 overflow-hidden bg-slate-100 cursor-pointer" role="button" tabindex="0" aria-label="Відкрити новину: ${n.title}">
-                <img src="${imgSrc}" alt="${n.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                ${mediaHtml}
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent"></div>
                 <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold shadow-sm ${badgeColor(n.cat)}">${n.cat}</span>
                 ${n.videoUrl ? '<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-bold shadow-sm">▶ Відео</span>' : ''}
@@ -2096,11 +2182,18 @@ ____________________________________
         `;
         }).join('');
 
+        grid.querySelectorAll('img[data-news-img]').forEach(img => {
+          img.addEventListener('error', function () {
+            if (this.src !== FALLBACK_HERO) this.src = FALLBACK_HERO;
+          });
+        });
+
         grid.querySelectorAll('[data-read-news]').forEach(btn => {
           btn.addEventListener('click', () => {
             const item = state.news.find(x => x.id === btn.dataset.readNews);
             if (item) {
-              const modalImg = item.photo ? `<img src="${item.photo}" alt="${item.title}" class="w-full h-56 object-cover rounded-2xl mb-4" />` : '';
+              const modalPhotoSrc = isCustomNewsPhoto(item.photo) ? normalizeDriveImageUrl(item.photo) : (item.photo || '');
+              const modalImg = modalPhotoSrc ? `<img src="${modalPhotoSrc}" alt="${item.title}" class="w-full h-56 object-cover rounded-2xl mb-4" />` : '';
               const modalVid = item.videoUrl ? `<div class="mb-4">${buildVideoEmbedHtml(item.videoUrl, item.title)}</div>` : '';
               const meta = [item.cat, item.date, item.author ? 'Автор: ' + item.author : ''].filter(Boolean).join(' • ');
               openPreviewModal(meta, item.title, `${modalVid}${modalVid ? '' : modalImg}<p>${item.full || item.summary}</p>`);
@@ -2117,10 +2210,11 @@ ____________________________________
         if (yt) {
           return `<div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-slate-950"><iframe src="https://www.youtube.com/embed/${yt[1]}" title="${title || 'Відео'}" class="w-full h-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
         }
-        // Google Drive file link -> preview iframe
-        const gd = u.match(/drive\.google\.com\/file\/d\/([^/?#]+)/);
+        // Google Drive file link (/file/d/ID, open?id=ID, uc?id=ID) -> preview iframe + direct fallback link
+        const gd = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]+)/);
         if (gd) {
-          return `<div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-slate-950"><iframe src="https://drive.google.com/file/d/${gd[1]}/preview" title="${title || 'Відео з Google Диска'}" class="w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen></iframe></div>`;
+          const fid = gd[1];
+          return `<div class="space-y-2"><div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-slate-950"><iframe src="https://drive.google.com/file/d/${fid}/preview" title="${title || 'Відео з Google Диска'}" class="w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen></iframe></div><div class="flex justify-end"><a href="https://drive.google.com/file/d/${fid}/view" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-blue-600 hover:underline">Відкрити відео на Google Диску ↗</a></div></div>`;
         }
         // Direct MP4 / WebM / data:video URI
         return `<video controls playsinline class="w-full aspect-video rounded-2xl bg-slate-950 object-contain" src="${u}"></video>`;
@@ -2535,34 +2629,86 @@ ____________________________________
         if (vh) vh.textContent = `Опубліковані відео (${(state.videos || []).length})`;
         if (sh) sh.textContent = `Список працівників на сайті (${state.staff.length})`;
 
-        // News list (with inline video attachment/edit per news item)
+        // News list (with inline photo & video attachment/edit per news item)
         const nList = document.getElementById('admin-news-list');
-        nList.innerHTML = state.news.map(n => `
+        nList.innerHTML = state.news.map(n => {
+          const media = resolveNewsCardMedia(n);
+          const customPhotoVal = isCustomNewsPhoto(n.photo) ? n.photo : '';
+          const thumbHtml = media.type === 'video'
+            ? `<video src="${media.src}#t=0.5" preload="metadata" muted playsinline class="w-14 h-10 rounded-lg object-cover bg-slate-200 shrink-0"></video>`
+            : `<img data-admin-news-thumb src="${media.src}" alt="" class="w-14 h-10 rounded-lg object-cover bg-slate-200 shrink-0" />`;
+          return `
           <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
             <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="text-sm font-bold text-slate-900 truncate flex items-center gap-2">
-                  <span>${n.title}</span>
-                  ${n.videoUrl ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold shrink-0">▶ Відео</span>' : ''}
+              <div class="flex items-center gap-3 min-w-0">
+                ${thumbHtml}
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-slate-900 truncate flex items-center gap-2">
+                    <span class="truncate">${n.title}</span>
+                    ${n.videoUrl ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold shrink-0">▶ Відео</span>' : ''}
+                  </div>
+                  <div class="text-xs text-slate-500">${n.cat} • ${n.date}${n.author ? ' • ' + n.author : ''}</div>
                 </div>
-                <div class="text-xs text-slate-500">${n.cat} • ${n.date}${n.author ? ' • ' + n.author : ''}</div>
               </div>
               <button type="button" data-del-news="${n.id}" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold shrink-0">Видалити</button>
             </div>
             <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/80">
+              <input type="url" data-news-photo-input="${n.id}" value="${customPhotoVal.startsWith('data:') ? '' : customPhotoVal}" placeholder="${customPhotoVal.startsWith('data:') ? 'Фото завантажено з пристрою (вставте URL або завантажте нове)' : 'URL фото новини (або залиште порожнім для кадру з відео)...'}" class="flex-1 min-w-[180px] px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white" />
+              <button type="button" data-save-news-photo="${n.id}" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shrink-0">Зберегти фото</button>
+              <label class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer shrink-0">
+                Завантажити фото
+                <input type="file" accept="image/*" data-upload-news-photo="${n.id}" class="hidden" />
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
               <input type="url" data-news-vid-input="${n.id}" value="${n.videoUrl || ''}" placeholder="YouTube / Google Диск посилання на відео..." class="flex-1 min-w-[180px] px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white" />
               <button type="button" data-save-news-vid="${n.id}" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">Зберегти відео</button>
               <label class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer shrink-0">
-                Завантажити файл
+                Завантажити відео
                 <input type="file" accept="video/*" data-upload-news-vid="${n.id}" class="hidden" />
               </label>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
+        nList.querySelectorAll('img[data-admin-news-thumb]').forEach(img => {
+          img.addEventListener('error', function () {
+            if (this.src !== FALLBACK_HERO) this.src = FALLBACK_HERO;
+          });
+        });
         nList.querySelectorAll('[data-del-news]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.news = state.news.filter(x => x.id !== btn.dataset.delNews);
             saveState(); renderHomeNews(); renderAdminAll(); showToast('Новину видалено');
+          });
+        });
+        nList.querySelectorAll('[data-save-news-photo]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.saveNewsPhoto;
+            const inp = nList.querySelector(`[data-news-photo-input="${id}"]`);
+            const item = state.news.find(x => x.id === id);
+            if (item && inp) {
+              const val = inp.value.trim();
+              item.photo = val ? normalizeDriveImageUrl(val) : '';
+              saveState(); renderHomeNews(); renderAdminAll();
+              showToast(item.photo ? 'Фото новини оновлено!' : 'Фото скинуто (буде показано кадр із відео або стандартне фото)');
+            }
+          });
+        });
+        nList.querySelectorAll('[data-upload-news-photo]').forEach(inp => {
+          inp.addEventListener('change', e => {
+            const file = e.target.files && e.target.files[0];
+            const id = inp.dataset.uploadNewsPhoto;
+            const item = state.news.find(x => x.id === id);
+            if (!file || !item) return;
+            const reader = new FileReader();
+            reader.onload = async () => {
+              const res = await uploadFileToGoogleDrive(file.name, file.type, reader.result, 'Фото новини: ' + item.title);
+              item.photo = normalizeDriveImageUrl(res.url);
+              saveState(); renderHomeNews(); renderAdminAll();
+              showToast('Фото новини оновлено!');
+            };
+            reader.readAsDataURL(file);
           });
         });
         nList.querySelectorAll('[data-save-news-vid]').forEach(btn => {
@@ -2572,6 +2718,7 @@ ____________________________________
             const item = state.news.find(x => x.id === id);
             if (item && inp) {
               item.videoUrl = inp.value.trim();
+              if (!item.videoUrl) item.videoPoster = '';
               saveState(); renderHomeNews(); renderAdminAll();
               showToast(item.videoUrl ? 'Відео прикріплено до новини!' : 'Відео видалено з новини');
             }
@@ -2583,10 +2730,20 @@ ____________________________________
             const id = inp.dataset.uploadNewsVid;
             const item = state.news.find(x => x.id === id);
             if (!file || !item) return;
+            if (file.size > 20 * 1024 * 1024) {
+              showToast('Відео більше 20 МБ: завантажте його напряму на YouTube або Google Диск і вставте посилання.');
+              e.target.value = '';
+              return;
+            }
+            const framePromise = captureVideoFrame(file);
             const reader = new FileReader();
             reader.onload = async () => {
-              const res = await uploadFileToGoogleDrive(file.name, file.type, reader.result, 'Відео до новини: ' + item.title);
+              const [res, frame] = await Promise.all([
+                uploadFileToGoogleDrive(file.name, file.type, reader.result, 'Відео до новини: ' + item.title),
+                framePromise
+              ]);
               item.videoUrl = res.viewUrl || res.url;
+              if (frame) item.videoPoster = frame;
               saveState(); renderHomeNews(); renderAdminAll();
               showToast('Відеофайл прикріплено до новини!');
             };
@@ -2992,41 +3149,67 @@ ____________________________________
           });
         });
 
-        // Admin: Add News (with optional URL/uploaded photo & video)
+        // Admin: Add News (with optional URL/uploaded photo & video + auto video frame)
         let pendingNewsPhoto = '';
         let pendingNewsVideo = '';
+        let pendingNewsVideoPoster = '';
+        let pendingNewsPhotoPromise = null;
+        let pendingNewsVideoPromise = null;
         document.getElementById('an-photo-file').addEventListener('change', e => {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
-          const reader = new FileReader();
-          reader.onload = async () => {
-            const res = await uploadFileToGoogleDrive(file.name, file.type, reader.result, 'Фото новини');
-            pendingNewsPhoto = res.url;
-          };
-          reader.readAsDataURL(file);
+          pendingNewsPhotoPromise = new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = async () => {
+              const res = await uploadFileToGoogleDrive(file.name, file.type, reader.result, 'Фото новини');
+              pendingNewsPhoto = normalizeDriveImageUrl(res.url);
+              resolve(pendingNewsPhoto);
+            };
+            reader.readAsDataURL(file);
+          });
         });
         document.getElementById('an-video-file').addEventListener('change', e => {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
-          const reader = new FileReader();
-          reader.onload = async () => {
-            const res = await uploadFileToGoogleDrive(file.name, file.type, reader.result, 'Відео до новини');
-            pendingNewsVideo = res.viewUrl || res.url;
-          };
-          reader.readAsDataURL(file);
+          if (file.size > 20 * 1024 * 1024) {
+            showToast('Відео більше 20 МБ: завантажте його напряму на YouTube або Google Диск і вставте посилання.');
+            e.target.value = '';
+            return;
+          }
+          const framePromise = captureVideoFrame(file);
+          pendingNewsVideoPromise = new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = async () => {
+              const [res, frame] = await Promise.all([
+                uploadFileToGoogleDrive(file.name, file.type, reader.result, 'Відео до новини'),
+                framePromise
+              ]);
+              pendingNewsVideo = res.viewUrl || res.url;
+              pendingNewsVideoPoster = frame || '';
+              resolve(pendingNewsVideo);
+            };
+            reader.readAsDataURL(file);
+          });
         });
-        document.getElementById('admin-add-news-form').addEventListener('submit', e => {
+        document.getElementById('admin-add-news-form').addEventListener('submit', async e => {
           e.preventDefault();
+          if (pendingNewsPhotoPromise) await pendingNewsPhotoPromise;
+          if (pendingNewsVideoPromise) await pendingNewsVideoPromise;
           const title = document.getElementById('an-title').value.trim();
           const cat = document.getElementById('an-cat').value;
           const date = document.getElementById('an-date').value.trim();
           const author = document.getElementById('an-author').value.trim() || 'Адміністрація ліцею';
           const summary = document.getElementById('an-summary').value.trim();
-          const photo = pendingNewsPhoto || document.getElementById('an-photo').value.trim() || FALLBACK_HERO;
+          const rawPhoto = pendingNewsPhoto || document.getElementById('an-photo').value.trim();
+          const photo = rawPhoto ? normalizeDriveImageUrl(rawPhoto) : '';
           const videoUrl = pendingNewsVideo || document.getElementById('an-video').value.trim();
-          state.news.unshift({ id: 'n_' + Date.now(), title, cat, date, author, summary, full: summary, photo, videoUrl });
+          const videoPoster = pendingNewsVideoPoster || '';
+          state.news.unshift({ id: 'n_' + Date.now(), title, cat, date, author, summary, full: summary, photo, videoUrl, videoPoster });
           pendingNewsPhoto = '';
           pendingNewsVideo = '';
+          pendingNewsVideoPoster = '';
+          pendingNewsPhotoPromise = null;
+          pendingNewsVideoPromise = null;
           saveState(); renderHomeNews(); renderAdminAll(); e.target.reset(); showToast('Новину додано на головну!');
         });
 
@@ -3035,6 +3218,11 @@ ____________________________________
         document.getElementById('av-file').addEventListener('change', e => {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
+          if (file.size > 20 * 1024 * 1024) {
+            showToast('Відео більше 20 МБ: завантажте його напряму на YouTube або Google Диск і вставте посилання.');
+            e.target.value = '';
+            return;
+          }
           const reader = new FileReader();
           reader.onload = async () => {
             const res = await uploadFileToGoogleDrive(file.name, file.type, reader.result, 'Відеогалерея');
