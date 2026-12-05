@@ -117,6 +117,10 @@
     .garland-bulb { width: 7px; height: 9px; border-radius: 50% 50% 60% 60%; margin-top: 2px; position: relative; animation: garlandGlow 2.4s ease-in-out infinite alternate; }
     .garland-bulb::before { content: ''; position: absolute; top: -2px; left: 2px; width: 3px; height: 3px; background: #475569; border-radius: 1px; }
     @keyframes garlandGlow { 0% { opacity: 0.45; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1.08); } }
+    .patriotic-ribbon { position: relative; pointer-events: none; }
+    .patriotic-stripe { height: 4px; width: 100%; background: linear-gradient(180deg, #0057b7 0 50%, #ffd700 50% 100%); box-shadow: 0 1px 6px rgba(0,87,183,0.18); }
+    .patriotic-banner { background: linear-gradient(90deg, rgba(0,87,183,0.08), rgba(255,215,0,0.14), rgba(0,87,183,0.08)); border-bottom: 1px solid rgba(0,87,183,0.12); }
+    .ua-mini-flag { display: inline-block; width: 16px; height: 11px; border-radius: 2px; background: linear-gradient(180deg, #0057b7 0 50%, #ffd700 50% 100%); box-shadow: 0 0 0 1px rgba(15,23,42,0.12); flex-shrink: 0; }
     @media (prefers-reduced-motion: reduce) { #seasonal-fx-canvas, #seasonal-garland { display: none !important; } }
   </style>
 </head>
@@ -203,6 +207,10 @@
       <button type="button" data-view="contacts" class="nav-btn w-full text-left px-3 py-2.5 rounded-xl text-sm text-slate-700 hover:bg-slate-100">Контакти</button>
     </div>
     <div id="seasonal-garland" class="seasonal-garland hidden no-print" aria-hidden="true"></div>
+    <div id="patriotic-ribbon" class="patriotic-ribbon hidden no-print">
+      <div class="patriotic-stripe"></div>
+      <div id="patriotic-banner-text" class="patriotic-banner hidden py-1 px-4 text-center text-[11px] font-bold text-slate-800 flex items-center justify-center gap-2"></div>
+    </div>
   </header>
 
   <!-- Main Container -->
@@ -1124,6 +1132,7 @@ ____________________________________
                   <option value="spring">Весна (пелюстки цвіту)</option>
                   <option value="summer">Літо (сонячні відблиски)</option>
                   <option value="autumn">Осінь (осіннє листя)</option>
+                  <option value="patriotic">Державні свята (жовто-блакитні акценти)</option>
                 </select>
               </div>
               <div>
@@ -1138,6 +1147,10 @@ ____________________________________
             <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
               <input id="set-seasonal-garland" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
               <span>Показувати зимову гірлянду під шапкою сайту (у зимовому режимі)</span>
+            </label>
+            <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input id="set-seasonal-holidays" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <span>Автоматично вмикати жовто-блакитні акценти у державні свята України</span>
             </label>
             <button id="set-seasonal-save-btn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">Зберегти налаштування анімації</button>
           </div>
@@ -1328,7 +1341,8 @@ ____________________________________
           enabled: true,
           mode: 'auto',
           intensity: 'normal',
-          garland: true
+          garland: true,
+          holidaysAuto: true
         },
         docLinks: {},
         adminPassHash: '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab',
@@ -2071,10 +2085,26 @@ ____________________________________
       }
 
       // ===== SEASONAL ANIMATIONS ENGINE =====
-      const SEASON_LABELS = { winter: 'Зима', spring: 'Весна', summer: 'Літо', autumn: 'Осінь' };
+      const SEASON_LABELS = { winter: 'Зима', spring: 'Весна', summer: 'Літо', autumn: 'Осінь', patriotic: 'Державне свято' };
+      const UA_STATE_HOLIDAYS = {
+        '01-22': 'День Соборності України',
+        '06-28': 'День Конституції України',
+        '07-15': 'День Української Державності',
+        '08-23': 'День Державного Прапора України',
+        '08-24': 'День Незалежності України',
+        '10-01': 'День захисників і захисниць України',
+        '11-21': 'День Гідності та Свободи',
+        '12-06': 'День Збройних Сил України'
+      };
       let __seasonalRaf = null;
       let __seasonalParticles = [];
       let __seasonalActiveKey = '';
+
+      function detectUkrainianHoliday() {
+        const now = new Date();
+        const key = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        return UA_STATE_HOLIDAYS[key] || '';
+      }
 
       function detectCurrentSeason() {
         const m = new Date().getMonth(); // 0=Jan ... 11=Dec
@@ -2082,6 +2112,14 @@ ____________________________________
         if (m >= 2 && m <= 4) return 'spring';
         if (m >= 5 && m <= 7) return 'summer';
         return 'autumn';
+      }
+
+      function resolveActiveSeason(cfg) {
+        if (cfg.mode === 'auto') {
+          if (cfg.holidaysAuto !== false && detectUkrainianHoliday()) return 'patriotic';
+          return detectCurrentSeason();
+        }
+        return cfg.mode;
       }
 
       function getSeasonalConfig() {
@@ -2096,10 +2134,13 @@ ____________________________________
           pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600';
           return;
         }
-        const active = cfg.mode === 'auto' ? detectCurrentSeason() : cfg.mode;
-        const label = SEASON_LABELS[active] || 'Зима';
+        const active = resolveActiveSeason(cfg);
+        const holidayName = detectUkrainianHoliday();
+        const label = (active === 'patriotic' && holidayName) ? holidayName : (SEASON_LABELS[active] || 'Зима');
         pill.textContent = cfg.mode === 'auto' ? `Активно: ${label} (Авто)` : `Активно: ${label}`;
-        pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        pill.className = active === 'patriotic'
+          ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-900 border border-amber-300'
+          : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
       }
 
       function renderSeasonalGarland(show) {
@@ -2118,6 +2159,27 @@ ____________________________________
           const delay = ((i * 0.23) % 2.2).toFixed(2);
           return `<span class="garland-bulb" style="background:${c};box-shadow:0 0 8px ${c};animation-delay:${delay}s"></span>`;
         }).join('');
+      }
+
+      function renderPatrioticRibbon(show, holidayName) {
+        const el = document.getElementById('patriotic-ribbon');
+        const txt = document.getElementById('patriotic-banner-text');
+        if (!el) return;
+        if (!show) {
+          el.classList.add('hidden');
+          if (txt) { txt.classList.add('hidden'); txt.innerHTML = ''; }
+          return;
+        }
+        el.classList.remove('hidden');
+        if (txt) {
+          if (holidayName) {
+            txt.innerHTML = `<span class="ua-mini-flag"></span><span>${holidayName}</span><span class="ua-mini-flag"></span>`;
+            txt.classList.remove('hidden');
+          } else {
+            txt.classList.add('hidden');
+            txt.innerHTML = '';
+          }
+        }
       }
 
       function createSeasonalParticle(season, w, h, randomY) {
@@ -2161,6 +2223,20 @@ ____________________________________
             color: palette[Math.floor(Math.random() * palette.length)]
           };
         }
+        if (season === 'patriotic') {
+          const palette = ['#0057b7', '#2563eb', '#ffd700', '#facc15', '#38bdf8'];
+          return {
+            x: Math.random() * w, y,
+            r: 4 + Math.random() * 4.5,
+            vx: (Math.random() - 0.5) * 0.65,
+            vy: 0.55 + Math.random() * 0.95,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 0.05,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.55 + Math.random() * 0.35,
+            color: palette[Math.floor(Math.random() * palette.length)]
+          };
+        }
         // summer: soft floating golden bokeh / fireflies
         const palette = ['#fde68a', '#fef08a', '#bae6fd', '#fed7aa'];
         return {
@@ -2180,8 +2256,11 @@ ____________________________________
         const canvas = document.getElementById('seasonal-fx-canvas');
         if (!canvas) return;
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const activeSeason = cfg.mode === 'auto' ? detectCurrentSeason() : cfg.mode;
-        renderSeasonalGarland(Boolean(cfg.enabled && !reduced && cfg.garland && activeSeason === 'winter'));
+        const activeSeason = resolveActiveSeason(cfg);
+        const holidayName = detectUkrainianHoliday();
+        const showPatriotic = Boolean(cfg.enabled && activeSeason === 'patriotic');
+        renderPatrioticRibbon(showPatriotic, holidayName);
+        renderSeasonalGarland(Boolean(cfg.enabled && !reduced && cfg.garland && activeSeason === 'winter' && !showPatriotic));
 
         if (!cfg.enabled || reduced) {
           if (__seasonalRaf) { cancelAnimationFrame(__seasonalRaf); __seasonalRaf = null; }
@@ -2288,7 +2367,9 @@ ____________________________________
               ctx.globalAlpha = p.alpha;
               ctx.fillStyle = p.color;
               ctx.beginPath();
-              if (activeSeason === 'spring') {
+              if (activeSeason === 'patriotic') {
+                ctx.roundRect ? ctx.roundRect(-p.r, -p.r * 0.36, p.r * 2, p.r * 0.72, 2) : ctx.rect(-p.r, -p.r * 0.36, p.r * 2, p.r * 0.72);
+              } else if (activeSeason === 'spring') {
                 ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
               } else {
                 ctx.moveTo(0, -p.r);
@@ -3151,10 +3232,12 @@ ____________________________________
         const scMode = document.getElementById('set-seasonal-mode');
         const scInt = document.getElementById('set-seasonal-intensity');
         const scGar = document.getElementById('set-seasonal-garland');
+        const scHol = document.getElementById('set-seasonal-holidays');
         if (scEn) scEn.checked = Boolean(sc.enabled);
         if (scMode) scMode.value = sc.mode || 'auto';
         if (scInt) scInt.value = sc.intensity || 'normal';
         if (scGar) scGar.checked = Boolean(sc.garland);
+        if (scHol) scHol.checked = sc.holidaysAuto !== false;
         updateSeasonalStatusPill(sc);
         renderGDriveUI();
         renderFirebaseUI();
@@ -3751,10 +3834,11 @@ ____________________________________
             enabled: Boolean(document.getElementById('set-seasonal-enabled') && document.getElementById('set-seasonal-enabled').checked),
             mode: (document.getElementById('set-seasonal-mode') && document.getElementById('set-seasonal-mode').value) || 'auto',
             intensity: (document.getElementById('set-seasonal-intensity') && document.getElementById('set-seasonal-intensity').value) || 'normal',
-            garland: Boolean(document.getElementById('set-seasonal-garland') && document.getElementById('set-seasonal-garland').checked)
+            garland: Boolean(document.getElementById('set-seasonal-garland') && document.getElementById('set-seasonal-garland').checked),
+            holidaysAuto: Boolean(document.getElementById('set-seasonal-holidays') && document.getElementById('set-seasonal-holidays').checked)
           };
         }
-        ['set-seasonal-enabled', 'set-seasonal-mode', 'set-seasonal-intensity', 'set-seasonal-garland'].forEach(id => {
+        ['set-seasonal-enabled', 'set-seasonal-mode', 'set-seasonal-intensity', 'set-seasonal-garland', 'set-seasonal-holidays'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.addEventListener('change', () => applySeasonalAnimations(readSeasonalForm()));
         });
